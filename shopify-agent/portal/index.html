@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Merchant Portal — Shopify Support Assistant</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    :root{--c:#2C7BE5;--c-dark:#1a6bcf;--bg:#f4f6f9;--card:#fff;--border:#e2e8f0;--text:#1a202c;--muted:#718096}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+    /* ── Auth screens ── */
+    .auth-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+    .auth-card{background:var(--card);border-radius:16px;box-shadow:0 4px 24px rgba(0,0,0,.08);padding:40px;width:100%;max-width:420px}
+    .auth-card h1{font-size:1.5rem;margin-bottom:4px;color:var(--text)}
+    .auth-card p.sub{color:var(--muted);font-size:.875rem;margin-bottom:24px}
+    .tabs{display:flex;border-bottom:2px solid var(--border);margin-bottom:24px}
+    .tab{flex:1;padding:10px;background:none;border:none;cursor:pointer;font-size:.9rem;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s}
+    .tab.active{color:var(--c);border-bottom-color:var(--c);font-weight:600}
+    .form-group{margin-bottom:16px}
+    label{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+    input,textarea{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:8px;font-size:.9rem;font-family:inherit;transition:border-color .2s;outline:none}
+    input:focus,textarea:focus{border-color:var(--c)}
+    .btn{width:100%;padding:11px;background:var(--c);color:#fff;border:none;border-radius:8px;font-size:.9rem;font-weight:600;cursor:pointer;transition:background .2s}
+    .btn:hover{background:var(--c-dark)}
+    .btn:disabled{opacity:.5;cursor:default}
+    .btn.secondary{background:#f7fafc;color:var(--text);border:1px solid var(--border)}
+    .btn.secondary:hover{background:#edf2f7}
+    .btn.danger{background:#e53e3e}
+    .btn.danger:hover{background:#c53030}
+    .err{background:#fff5f5;color:#c53030;border:1px solid #feb2b2;border-radius:8px;padding:10px 14px;font-size:.85rem;margin-bottom:14px;display:none}
+    .err.show{display:block}
+    .ok{background:#f0fff4;color:#276749;border:1px solid #9ae6b4;border-radius:8px;padding:10px 14px;font-size:.85rem;margin-bottom:14px;display:none}
+    .ok.show{display:block}
+
+    /* ── Dashboard layout ── */
+    .dash{display:none;min-height:100vh}
+    .dash.show{display:block}
+    .topbar{background:var(--c);color:#fff;padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between}
+    .topbar .logo{font-weight:700;font-size:1rem}
+    .topbar .user{font-size:.85rem;opacity:.9}
+    .topbar-right{display:flex;align-items:center;gap:16px}
+    .logout-btn{background:rgba(255,255,255,.2);border:none;color:#fff;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:.8rem;transition:background .15s}
+    .logout-btn:hover{background:rgba(255,255,255,.3)}
+    .dash-body{max-width:900px;margin:0 auto;padding:32px 20px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+    @media(max-width:640px){.dash-body{grid-template-columns:1fr}}
+
+    /* ── Cards ── */
+    .card{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:24px}
+    .card h2{font-size:1rem;font-weight:700;margin-bottom:4px}
+    .card .card-sub{font-size:.8rem;color:var(--muted);margin-bottom:18px}
+    .card.full{grid-column:1/-1}
+    .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:600}
+    .badge.green{background:#c6f6d5;color:#276749}
+    .badge.yellow{background:#fefcbf;color:#744210}
+    .badge.red{background:#fed7d7;color:#742a2a}
+    .shopify-btn{background:#96bf48;color:#fff;border:none;padding:10px 20px;border-radius:8px;font-size:.875rem;font-weight:600;cursor:pointer;width:100%;margin-top:8px;transition:background .2s}
+    .shopify-btn:hover{background:#7aad2a}
+
+    /* ── Snippet box ── */
+    .snippet-box{background:#1a202c;color:#e2e8f0;border-radius:8px;padding:14px 14px 14px 14px;font-size:.8rem;font-family:'SF Mono',Monaco,monospace;position:relative;overflow-x:auto;white-space:pre-wrap;word-break:break-all;margin:12px 0;min-height:48px;line-height:1.6}
+    .copy-btn{position:absolute;top:8px;right:8px;background:var(--c);color:#fff;border:none;border-radius:4px;padding:4px 10px;font-size:.72rem;cursor:pointer}
+
+    /* ── Knowledge list ── */
+    .doc-list{display:flex;flex-direction:column;gap:8px;margin-top:12px;max-height:240px;overflow-y:auto}
+    .doc-item{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f7fafc;border-radius:8px;border:1px solid var(--border)}
+    .doc-name{font-size:.85rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+    .doc-meta{font-size:.72rem;color:var(--muted)}
+    .del-btn{background:none;border:none;color:#e53e3e;cursor:pointer;font-size:.8rem;white-space:nowrap;padding:4px 8px;border-radius:4px}
+    .del-btn:hover{background:#fff5f5}
+    .empty{text-align:center;color:var(--muted);font-size:.85rem;padding:20px 0}
+
+    /* ── Upload area ── */
+    .upload-area{border:2px dashed var(--border);border-radius:8px;padding:20px;text-align:center;cursor:pointer;transition:border-color .2s;position:relative;margin-top:10px}
+    .upload-area:hover,.upload-area.drag{border-color:var(--c);background:#ebf4ff}
+    .upload-area input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+    .upload-area p{font-size:.85rem;color:var(--muted)}
+    .upload-area strong{color:var(--c)}
+    .progress{height:4px;background:#ebf4ff;border-radius:2px;overflow:hidden;margin-top:8px;display:none}
+    .progress-bar{height:100%;background:var(--c);transition:width .3s;width:0}
+  </style>
+</head>
+<body>
+
+<!-- ── Auth ──────────────────────────────────────────────────────────────── -->
+<div class="auth-wrap" id="authWrap">
+  <div class="auth-card">
+    <h1>Shopify Support Assistant</h1>
+    <p class="sub">Merchant portal</p>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('login')">Sign In</button>
+      <button class="tab" onclick="showTab('register')">Create Account</button>
+    </div>
+    <div id="authErr" class="err"></div>
+    <div id="authOk"  class="ok"></div>
+
+    <!-- Login -->
+    <div id="loginForm">
+      <div class="form-group"><label>Email</label><input type="email" id="loginEmail" placeholder="you@store.com"/></div>
+      <div class="form-group"><label>Password</label><input type="password" id="loginPw" placeholder="••••••••"/></div>
+      <button class="btn" onclick="doLogin()">Sign In</button>
+    </div>
+
+    <!-- Register -->
+    <div id="registerForm" style="display:none">
+      <div class="form-group"><label>Store Name</label><input type="text" id="regStore" placeholder="My Awesome Store"/></div>
+      <div class="form-group"><label>Email</label><input type="email" id="regEmail" placeholder="you@store.com"/></div>
+      <div class="form-group"><label>Password</label><input type="password" id="regPw" placeholder="Min 8 characters"/></div>
+      <button class="btn" onclick="doRegister()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Dashboard ─────────────────────────────────────────────────────────── -->
+<div class="dash" id="dashboard">
+  <div class="topbar">
+    <div class="logo">🛍️ Support Assistant</div>
+    <div class="topbar-right">
+      <span class="user" id="topUser"></span>
+      <button class="logout-btn" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="dash-body">
+
+    <!-- Shopify Connection -->
+    <div class="card">
+      <h2>Shopify Connection</h2>
+      <p class="card-sub">Connect your store to enable live order data</p>
+      <div id="shopifyStatus"></div>
+      <div style="margin-top:14px">
+        <div class="form-group"><label>Shop Domain</label><input type="text" id="shopDomain" placeholder="mystore.myshopify.com"/></div>
+        <button class="shopify-btn" onclick="connectShopify()">Connect with Shopify</button>
+      </div>
+    </div>
+
+    <!-- Widget Config -->
+    <div class="card">
+      <h2>Widget Configuration</h2>
+      <p class="card-sub">Customize how the chat widget looks</p>
+      <div class="form-group"><label>Store Display Name</label><input type="text" id="cfgName"/></div>
+      <div class="form-group"><label>Theme Color</label><input type="color" id="cfgColor" style="height:40px;padding:4px"/></div>
+      <div class="form-group"><label>Welcome Message</label><textarea id="cfgWelcome" rows="2"></textarea></div>
+      <button class="btn" onclick="saveConfig()" style="margin-top:4px">Save Changes</button>
+    </div>
+
+    <!-- Embed Snippet -->
+    <div class="card full">
+      <h2>Embed Snippet</h2>
+      <p class="card-sub">Paste this inside the <code>&lt;head&gt;</code> tag of your Shopify theme</p>
+      <div style="position:relative">
+        <pre class="snippet-box" id="snippetBox" style="user-select:all"></pre>
+        <button class="copy-btn" id="copyBtn" onclick="copySnippet(this)">Copy</button>
+      </div>
+    </div>
+
+    <!-- Knowledge Base -->
+    <div class="card full">
+      <h2>Knowledge Base</h2>
+      <p class="card-sub">Upload store policies, FAQs, and product guides. The AI uses these to answer customer questions.</p>
+
+      <!-- Paste text -->
+      <details style="margin-bottom:12px">
+        <summary style="cursor:pointer;font-size:.875rem;font-weight:600;color:var(--c)">+ Paste text / policy</summary>
+        <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px">
+          <div class="form-group"><label>Title</label><input type="text" id="textTitle" placeholder="Return Policy"/></div>
+          <div class="form-group"><label>Content</label><textarea id="textContent" rows="5" placeholder="Paste your policy text here…"></textarea></div>
+          <button class="btn" onclick="uploadText()" style="width:auto;padding:8px 20px">Add to Knowledge Base</button>
+        </div>
+      </details>
+
+      <!-- File upload -->
+      <label style="font-size:.8rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Upload File (PDF, DOCX, TXT)</label>
+      <div class="upload-area" id="uploadArea">
+        <input type="file" id="fileInput" accept=".pdf,.docx,.txt" onchange="uploadFile(this.files[0])"/>
+        <p>Drag & drop or <strong>browse</strong></p>
+        <p style="font-size:.72rem;margin-top:4px">PDF, DOCX, TXT — max 10 MB</p>
+      </div>
+      <div class="progress" id="uploadProgress"><div class="progress-bar" id="uploadBar"></div></div>
+
+      <!-- Doc list -->
+      <div class="doc-list" id="docList"><div class="empty">No documents yet</div></div>
+    </div>
+
+  </div><!-- dash-body -->
+</div><!-- dashboard -->
+
+<script>
+/* ── API ─────────────────────────────────────────────────────────────────── */
+const API = window.location.origin;   // same host that served this page
+let TOKEN = localStorage.getItem('swc_token') || '';
+let MERCHANT_ID = localStorage.getItem('swc_mid') || '';
+
+function authHeaders() {
+  return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` };
+}
+
+async function api(method, path, body) {
+  const opts = { method, headers: authHeaders() };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(API + path, opts);
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.detail || 'Request failed');
+  return json;
+}
+
+/* ── Auth tabs ────────────────────────────────────────────────────────────── */
+function showTab(t) {
+  document.getElementById('loginForm').style.display    = t === 'login'    ? '' : 'none';
+  document.getElementById('registerForm').style.display = t === 'register' ? '' : 'none';
+  document.querySelectorAll('.tab').forEach((el, i) =>
+    el.classList.toggle('active', (i === 0) === (t === 'login')));
+  clearMsgs();
+}
+
+function showErr(msg)  { const el = document.getElementById('authErr'); el.textContent = msg; el.className = 'err show'; }
+function showOk(msg)   { const el = document.getElementById('authOk');  el.textContent = msg; el.className = 'ok show'; }
+function clearMsgs()   { document.getElementById('authErr').className = 'err'; document.getElementById('authOk').className = 'ok'; }
+
+async function doLogin() {
+  clearMsgs();
+  try {
+    const data = await api('POST', '/auth/login', {
+      email: document.getElementById('loginEmail').value,
+      password: document.getElementById('loginPw').value,
+    });
+    _storeToken(data);
+    await enterDashboard();
+  } catch (e) { showErr(e.message); }
+}
+
+async function doRegister() {
+  clearMsgs();
+  try {
+    const data = await api('POST', '/auth/register', {
+      email: document.getElementById('regEmail').value,
+      password: document.getElementById('regPw').value,
+      store_name: document.getElementById('regStore').value || 'My Store',
+    });
+    _storeToken(data);
+    showOk('Account created! Loading dashboard…');
+    setTimeout(enterDashboard, 800);
+  } catch (e) { showErr(e.message); }
+}
+
+function _storeToken(data) {
+  TOKEN = data.access_token;
+  MERCHANT_ID = data.merchant_id;
+  localStorage.setItem('swc_token', TOKEN);
+  localStorage.setItem('swc_mid', MERCHANT_ID);
+}
+
+function doLogout() {
+  TOKEN = ''; MERCHANT_ID = '';
+  localStorage.removeItem('swc_token');
+  localStorage.removeItem('swc_mid');
+  document.getElementById('dashboard').className = 'dash';
+  document.getElementById('authWrap').style.display = 'flex';
+}
+
+/* ── Dashboard init ──────────────────────────────────────────────────────── */
+async function enterDashboard() {
+  document.getElementById('authWrap').style.display = 'none';
+  document.getElementById('dashboard').className = 'dash show';
+
+  // Show snippet immediately from localStorage — no API needed
+  _refreshSnippet();
+
+  // Fetch profile + status independently so one failure doesn't blank everything
+  const [meRes, statusRes] = await Promise.allSettled([
+    api('GET', '/auth/me'),
+    api('GET', '/merchant/status'),
+  ]);
+
+  if (meRes.status === 'fulfilled') {
+    const me = meRes.value;
+    document.getElementById('topUser').textContent = me.email;
+    document.getElementById('cfgName').value    = me.store_name;
+    document.getElementById('cfgColor').value   = me.theme_color;
+    document.getElementById('cfgWelcome').value = me.welcome_message;
+  } else {
+    console.warn('/auth/me failed:', meRes.reason);
+  }
+
+  if (statusRes.status === 'fulfilled') {
+    const status = statusRes.value;
+    const badge = status.shopify_connected
+      ? `<span class="badge green">✓ Connected — ${status.shop_name || status.shop_domain}</span>`
+      : `<span class="badge yellow">Not connected</span>`;
+    document.getElementById('shopifyStatus').innerHTML = badge;
+    if (status.embed_snippet) {
+      document.getElementById('snippetBox').textContent = status.embed_snippet;
+    }
+    if (status.merchant_id) {
+      MERCHANT_ID = status.merchant_id;
+      localStorage.setItem('swc_mid', MERCHANT_ID);
+      _refreshSnippet();
+    }
+  } else {
+    console.warn('/merchant/status failed:', statusRes.reason);
+  }
+
+  await loadDocs().catch(() => {});
+}
+
+function _refreshSnippet() {
+  const mid = MERCHANT_ID || localStorage.getItem('swc_mid') || '';
+  const tag = `<script src="${API}/widget.js" data-merchant-id="${mid}"><\/script>`;
+  document.getElementById('snippetBox').textContent = tag;
+}
+
+/* ── Widget config ────────────────────────────────────────────────────────── */
+async function saveConfig() {
+  try {
+    await api('PUT', '/merchant/config', {
+      store_name:      document.getElementById('cfgName').value,
+      theme_color:     document.getElementById('cfgColor').value,
+      welcome_message: document.getElementById('cfgWelcome').value,
+    });
+    alert('Saved!');
+  } catch (e) { alert(e.message); }
+}
+
+/* ── Shopify OAuth ───────────────────────────────────────────────────────── */
+function connectShopify() {
+  let shop = document.getElementById('shopDomain').value.trim();
+  if (!shop) { alert('Enter your shop domain first.'); return; }
+  if (!shop.includes('.')) shop += '.myshopify.com';
+  // Redirect the browser — auth header is in the URL because OAuth is a redirect flow.
+  // We pass the token as a cookie or rely on the session state in nonces.
+  // For simplicity, open OAuth install URL directly; server reads JWT from query.
+  const url = `${API}/auth/install?shop=${encodeURIComponent(shop)}&_token=${encodeURIComponent(TOKEN)}`;
+  window.location.href = url;
+}
+
+/* ── Knowledge ────────────────────────────────────────────────────────────── */
+async function loadDocs() {
+  try {
+    const docs = await api('GET', '/knowledge/docs');
+    const list = document.getElementById('docList');
+    if (!docs.length) { list.innerHTML = '<div class="empty">No documents yet</div>'; return; }
+    list.innerHTML = docs.map(d => `
+      <div class="doc-item">
+        <div>
+          <div class="doc-name">${_esc(d.filename)}</div>
+          <div class="doc-meta">${d.doc_type.toUpperCase()} · ${d.chunk_count} chunks · ${_fmtDate(d.uploaded_at)}</div>
+        </div>
+        <button class="del-btn" onclick="deleteDoc('${d.doc_id}')">Delete</button>
+      </div>`).join('');
+  } catch (e) { console.error(e); }
+}
+
+async function deleteDoc(docId) {
+  if (!confirm('Delete this document and its knowledge chunks?')) return;
+  try {
+    await fetch(`${API}/knowledge/docs/${docId}`, { method: 'DELETE', headers: authHeaders() });
+    await loadDocs();
+  } catch (e) { alert(e.message); }
+}
+
+async function uploadText() {
+  const title   = document.getElementById('textTitle').value.trim();
+  const content = document.getElementById('textContent').value.trim();
+  if (!title || !content) { alert('Title and content are required.'); return; }
+  try {
+    const form = new FormData();
+    form.append('title', title);
+    form.append('content', content);
+    const res = await fetch(`${API}/knowledge/text`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${TOKEN}` },
+      body: form,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail);
+    document.getElementById('textTitle').value = '';
+    document.getElementById('textContent').value = '';
+    alert(`Uploaded! ${data.chunk_count} chunks indexed.`);
+    await loadDocs();
+  } catch (e) { alert(e.message); }
+}
+
+async function uploadFile(file) {
+  if (!file) return;
+  const prog = document.getElementById('uploadProgress');
+  const bar  = document.getElementById('uploadBar');
+  prog.style.display = 'block';
+  bar.style.width = '30%';
+
+  try {
+    const form = new FormData();
+    form.append('file', file);
+    bar.style.width = '60%';
+    const res = await fetch(`${API}/knowledge/upload`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${TOKEN}` },
+      body: form,
+    });
+    bar.style.width = '100%';
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail);
+    alert(`Uploaded! ${data.chunk_count} chunks indexed.`);
+    await loadDocs();
+  } catch (e) {
+    alert(e.message);
+  } finally {
+    setTimeout(() => { prog.style.display = 'none'; bar.style.width = '0'; }, 500);
+    document.getElementById('fileInput').value = '';
+  }
+}
+
+/* ── Helpers ─────────────────────────────────────────────────────────────── */
+async function copySnippet(btn) {
+  const text = document.getElementById('snippetBox').textContent.trim();
+  if (!text) { alert('Snippet not loaded yet — try refreshing.'); return; }
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 1500);
+  } catch {
+    // Fallback: select the text so user can Cmd+C
+    const el = document.getElementById('snippetBox');
+    const sel = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    btn.textContent = 'Selected — Cmd+C';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  }
+}
+function _esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function _fmtDate(iso) {
+  return new Date(iso).toLocaleDateString(undefined, { month:'short', day:'numeric', year:'numeric' });
+}
+
+/* ── Auto-login if token exists ──────────────────────────────────────────── */
+if (TOKEN) {
+  enterDashboard().catch(err => console.error('Dashboard init error:', err));
+}
+
+/* ── Drag-and-drop ───────────────────────────────────────────────────────── */
+const ua = document.getElementById('uploadArea');
+ua.addEventListener('dragover',  e => { e.preventDefault(); ua.classList.add('drag'); });
+ua.addEventListener('dragleave', () => ua.classList.remove('drag'));
+ua.addEventListener('drop', e => {
+  e.preventDefault(); ua.classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f) uploadFile(f);
+});
+</script>
+</body>
+</html>

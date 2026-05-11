@@ -1,0 +1,8 @@
+{
+  "pythonPath": "/Users/chitumalla/shopify-chatbot/shopify-agent/.venv/bin/python3.13",
+  "venvPath": "/Users/chitumalla/shopify-chatbot/shopify-agent",
+  "venv": ".venv",
+  "pythonVersion": "3.13",
+  "pythonPlatform": "Darwin",
+  "extraPaths": ["/Users/chitumalla/shopify-chatbot/shopify-agent"]
+}
